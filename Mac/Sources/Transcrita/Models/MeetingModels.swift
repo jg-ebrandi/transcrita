@@ -168,6 +168,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
     var endedAt: Date?
     var durationSeconds: TimeInterval
     var segments: [TranscriptSegment]
+    var originalSegments: [TranscriptSegment]?
     var keyQuestions: [KeyQuestion]
     var summary: MeetingSummary?
 
@@ -188,6 +189,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         endedAt: Date? = nil,
         durationSeconds: TimeInterval = 0,
         segments: [TranscriptSegment] = [],
+        originalSegments: [TranscriptSegment]? = nil,
         keyQuestions: [KeyQuestion] = [],
         summary: MeetingSummary? = nil,
         projectID: UUID? = nil,
@@ -205,6 +207,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         self.endedAt = endedAt
         self.durationSeconds = durationSeconds
         self.segments = segments
+        self.originalSegments = originalSegments
         self.keyQuestions = keyQuestions
         self.summary = summary
         self.projectID = projectID
@@ -226,6 +229,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         endedAt = try c.decodeIfPresent(Date.self, forKey: .endedAt)
         durationSeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .durationSeconds) ?? 0
         segments = try c.decodeIfPresent([TranscriptSegment].self, forKey: .segments) ?? []
+        originalSegments = try c.decodeIfPresent([TranscriptSegment].self, forKey: .originalSegments)
         keyQuestions = try c.decodeIfPresent([KeyQuestion].self, forKey: .keyQuestions) ?? []
         summary = try c.decodeIfPresent(MeetingSummary.self, forKey: .summary)
         projectID = try c.decodeIfPresent(UUID.self, forKey: .projectID)
@@ -241,6 +245,16 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         segments.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
+    /// Versão original intacta da transcrição, sem nenhuma correção ou refinamento posterior.
+    var rawOriginalSegments: [TranscriptSegment] {
+        originalSegments ?? segments
+    }
+
+    var hasRefinedTranscript: Bool {
+        guard let orig = originalSegments, !orig.isEmpty else { return false }
+        return orig.map(\.text) != segments.map(\.text)
+    }
+
     /// Transcript in the form sent to the AI.
     var fullTranscriptText: String {
         segments
@@ -254,11 +268,12 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
     }
 
     /// Clean text to paste elsewhere. Same-speaker lines are merged when timestamps are omitted.
-    func transcriptPlainText(includeTimestamps: Bool) -> String {
+    func transcriptPlainText(includeTimestamps: Bool, useOriginal: Bool = false) -> String {
+        let sourceSegments = useOriginal ? rawOriginalSegments : segments
         var lines: [String] = []
         var lastLabel: String?
 
-        for segment in segments {
+        for segment in sourceSegments {
             let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             let label = segment.speakerLabel.isEmpty ? "" : "\(segment.speakerLabel): "

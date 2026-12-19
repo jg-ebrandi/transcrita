@@ -281,6 +281,10 @@ final class MeetingSessionViewModel: ObservableObject {
 
         meeting.endedAt = Date()
         meeting.durationSeconds = finalDuration
+        // Sempre preserva a versão original exata sem nenhuma correção
+        if meeting.originalSegments == nil {
+            meeting.originalSegments = meeting.segments
+        }
         activeMeeting = nil
         store.save(meeting)
         statusBanner = nil
@@ -554,6 +558,7 @@ final class MeetingSessionViewModel: ObservableObject {
                 title: fallbackTitle,
                 durationSeconds: totalDuration,
                 segments: allSegments,
+                originalSegments: allSegments,
                 projectID: projectID,
                 scopeKey: projectID == nil ? scopeKey : nil,
                 tags: tags,
@@ -1175,8 +1180,12 @@ final class MeetingSessionViewModel: ObservableObject {
             let base = MeetingStore.sanitize(m.title, fallback: "Reunião")
             let short = String(m.id.uuidString.prefix(6))
             try m.toMarkdown().write(to: dir.appendingPathComponent("\(base)_\(short).md"), atomically: true, encoding: .utf8)
-            try m.transcriptPlainText(includeTimestamps: true)
-                .write(to: dir.appendingPathComponent("\(base)_\(short)_transcricao.txt"), atomically: true, encoding: .utf8)
+            try m.transcriptPlainText(includeTimestamps: true, useOriginal: true)
+                .write(to: dir.appendingPathComponent("\(base)_\(short)_transcricao_original.txt"), atomically: true, encoding: .utf8)
+            if m.hasRefinedTranscript {
+                try m.transcriptPlainText(includeTimestamps: true, useOriginal: false)
+                    .write(to: dir.appendingPathComponent("\(base)_\(short)_transcricao_revisada.txt"), atomically: true, encoding: .utf8)
+            }
 
             if let mediaPath = m.sourceMediaPath, fm.fileExists(atPath: mediaPath) {
                 try fm.createDirectory(at: videosDir, withIntermediateDirectories: true)
@@ -1582,13 +1591,34 @@ final class MeetingSessionViewModel: ObservableObject {
         )
         let ids = indices.map { meeting.segments[$0].id }
         mutate(meetingID) { m in
+            // Garante que a transcrição original intacta nunca seja perdida
+            if m.originalSegments == nil {
+                m.originalSegments = m.segments
+            }
             for (k, segID) in ids.enumerated() {
                 if let pos = m.segments.firstIndex(where: { $0.id == segID }) {
                     m.segments[pos].text = refined[k]
                 }
             }
         }
-        if manual { showToast("Transcrição refinada com IA") }
+        if manual { showToast("Transcrição refinada com IA (original preservada)") }
+    }
+
+    func restoreOriginalTranscript(meetingID: UUID) {
+        mutate(meetingID) { m in
+            if let orig = m.originalSegments {
+                m.segments = orig
+            }
+        }
+        showToast("Transcrição original restaurada")
+    }
+
+    func copyOriginalTranscript(of meeting: Meeting) {
+        let text = meeting.transcriptPlainText(includeTimestamps: true, useOriginal: true)
+        guard !text.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        showToast("Transcrição original copiada")
     }
 
     private func startUITimer() {

@@ -135,7 +135,7 @@ final class AppSettings: ObservableObject {
         let rpm = defaults.integer(forKey: "maxAICallsPerMinute")
         self.maxAICallsPerMinute = rpm > 0 ? rpm : 10
         self.identifySpeakers = defaults.object(forKey: "identifySpeakers") == nil ? true : defaults.bool(forKey: "identifySpeakers")
-        self.refineTranscriptWithAI = defaults.object(forKey: "refineTranscriptWithAI") == nil ? true : defaults.bool(forKey: "refineTranscriptWithAI")
+        self.refineTranscriptWithAI = defaults.object(forKey: "refineTranscriptWithAI") == nil ? false : defaults.bool(forKey: "refineTranscriptWithAI")
         self.customVocabulary = defaults.string(forKey: "customVocabulary") ?? ""
         self.ollamaEnabled = defaults.bool(forKey: "ollamaEnabled")
         if let data = defaults.data(forKey: "fetchedAIModels"),

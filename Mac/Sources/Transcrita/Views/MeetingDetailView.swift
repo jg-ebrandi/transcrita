@@ -28,6 +28,7 @@ private final class MeetingDetailUIState: ObservableObject {
     @Published var notesDraft: String = ""
     @Published var confirmingDelete: Bool = false
     @Published var showingSpeakers: Bool = false
+    @Published var showingOriginalTranscript: Bool = false
 }
 
 struct MeetingDetailView: View {
@@ -508,14 +509,52 @@ struct MeetingDetailView: View {
 
     // Print 1 style TRANSCRIPT card
     private var transcriptTab: some View {
-        VStack(spacing: 0) {
+        let displayedSegments = ui.showingOriginalTranscript ? meeting.rawOriginalSegments : meeting.segments
+        return VStack(spacing: 0) {
             VStack(spacing: 0) {
-                HStack {
-                    Text("TRANSCRIPT")
+                HStack(spacing: 10) {
+                    Text("TRANSCRIÇÃO")
                         .font(.caption.weight(.bold))
                         .tracking(0.8)
                         .foregroundStyle(.secondary)
+
+                    if meeting.hasRefinedTranscript {
+                        Picker("", selection: $ui.showingOriginalTranscript) {
+                            Text("Revisada").tag(false)
+                            Text("Original (sem correção)").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: 270)
+
+                        if ui.showingOriginalTranscript {
+                            Button("Restaurar original") {
+                                viewModel.restoreOriginalTranscript(meetingID: meeting.id)
+                                ui.showingOriginalTranscript = false
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    } else {
+                        Text("Original (sem correção)")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(AppTheme.brandIndigo.opacity(0.10), in: Capsule())
+                            .foregroundStyle(AppTheme.brandIndigo)
+                    }
+
                     Spacer()
+                    if meeting.hasRefinedTranscript {
+                        Button {
+                            viewModel.copyOriginalTranscript(of: meeting)
+                        } label: {
+                            Label("Copiar original", systemImage: "doc.on.doc")
+                                .font(.caption)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
                     TranscriptCopyMenu(viewModel: viewModel, meeting: meeting)
                 }
                 .padding(.horizontal, 18)
@@ -524,14 +563,14 @@ struct MeetingDetailView: View {
                 Divider()
 
                 ScrollView {
-                    if meeting.segments.isEmpty {
+                    if displayedSegments.isEmpty {
                         Text("Nenhuma transcrição registrada.")
                             .foregroundStyle(.secondary)
                             .padding(40)
                             .frame(maxWidth: .infinity)
                     } else {
                         LazyVStack(alignment: .leading, spacing: 10) {
-                            ForEach(meeting.segments) { segment in
+                            ForEach(displayedSegments) { segment in
                                 TranscriptRow(segment: segment)
                             }
                         }
