@@ -1,0 +1,8 @@
+.DS_Store
+**/.DS_Store
+
+# Binários acima de 100 MB (limite do GitHub sem Git LFS; subir via GitHub Releases)
+Windows/*
+!Windows/Instalar_Transcrita.bat
+Linux/*
+!Linux/instalar-transcrita.sh
