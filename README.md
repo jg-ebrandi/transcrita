@@ -14,7 +14,7 @@ Para cada sistema, você pode escolher entre **Instalar no computador** ou rodar
 | :--- | :--- | :--- | :--- |
 | **macOS** | [💿 Baixar Instalador (.dmg)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Mac/Transcrita-Mac.dmg) | [⬇️ Baixar App (.zip)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Mac/Transcrita-Mac.zip) | **Instalador:** abra o `.dmg` e arraste para **Applications**.<br>**Portátil:** descompacte e abra **`Transcrita.app`**. |
 | **Windows** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | Extraia o arquivo (clique direito → **Extrair** ou `tar -xf Transcrita-Windows.tar.xz`).<br>**Instalar:** abra **`Instalar_Transcrita.bat`**.<br>**Portátil:** abra direto **`Transcrita.exe`**. |
-| **Linux** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | Extraia com `tar -xf Transcrita-Linux.tar.xz`.<br>**Instalar:** execute **`./Linux/instalar-transcrita.sh`**.<br>**Portátil:** execute direto **`./Linux/transcrita-desktop`**. |
+| **Linux** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | Extraia com `tar -xf Transcrita-Linux.tar.xz`.<br>**Instalar:** execute **`./instalar-transcrita.sh`**.<br>**Portátil:** execute direto **`./transcrita-desktop`**. |
 
 > **Importante (macOS):** como o app não passa pela loja paga da Apple (*Notarization*), ao baixar da internet o macOS mostra o aviso *"A Apple não pôde verificar se o item Transcrita está livre de algum malware"*. Para liberar na primeira vez:
 > 1. Clique em **OK** no aviso.
@@ -23,18 +23,18 @@ Para cada sistema, você pode escolher entre **Instalar no computador** ou rodar
 
 ---
 
-## Funcionalidades Principais
+## Funcionalidades Principais *(macOS, Windows e Linux)*
 
-### 1. Gravação e Transcrição ao Vivo *(exclusivo macOS)*
-- Captura simultaneamente o **microfone (`[Você]`)** e o **áudio do sistema** (Teams, Meet, Zoom, vídeos), com filtro anti-eco e detecção de voz humana (ignora ruídos e música).
-- Transcrição **100% local** no Mac usando o reconhecimento nativo da Apple (ou modo offline avançado).
-- **Perguntas-Chave ao vivo:** inicia pausado e permite gerar perguntas estratégicas a qualquer momento ou automaticamente no intervalo configurado (ex.: a cada 10 min).
-- **Revisão inteligente de texto:** corrige acentuação, pontuação, vírgulas e termos do seu vocabulário personalizado usando o contexto da reunião.
+### 1. Gravação e Transcrição ao Vivo
+- Captura simultaneamente o **microfone (`Você`)** e o **áudio do computador (`Sistema`)** (Teams, Meet, Zoom, vídeos), com filtro de ruído de fundo configurável e medidores de voz em tempo real.
+- No **macOS**, a transcrição ao vivo roda localmente com o motor nativo da Apple; no **Windows e Linux**, utiliza sua conta Gemini ou OpenAI conectada em *Configurações → Contas de IA*.
+- **Perguntas-Chave ao vivo:** inicia sempre **pausada** e permite gerar perguntas estratégicas a qualquer momento ou automaticamente no intervalo configurado (ex.: a cada 10 min).
+- **Revisão inteligente de texto:** corrige acentuação, pontuação, vírgulas e termos das suas *Palavras personalizadas* usando o contexto da reunião.
 
-### 2. Identificação de Vozes e Nomes *(macOS)*
-- Analisa timbre e tom de voz localmente para separar participantes (`Você`, `Participante 1`, `Participante 2`...).
-- **Identificação automática por contexto:** a IA analisa os diálogos (ex.: quando alguém chama outra pessoa pelo nome e ela responde) para sugerir os nomes reais.
-- **Salvar vozes:** pelo botão **Falantes**, você pode nomear qualquer participante e marcar **Salvar voz** para que o app reconheça essa pessoa automaticamente nas próximas reuniões.
+### 2. Identificação de Falantes e Nomes
+- Separa falas de `Você` e dos demais participantes durante a reunião ou na importação de transcrições do Teams/Zoom.
+- **Identificação automática por contexto (`Identificar com IA`):** a IA analisa os diálogos (ex.: quando alguém chama outra pessoa pelo nome e ela responde) para preencher os nomes reais automaticamente.
+- Pelo botão **Falantes**, renomeie ou unifique qualquer participante em segundos (no macOS também permite salvar perfis vocais locais).
 
 ### 3. Importação de Vídeos e Transcrições
 - Importe gravações em vídeo/áudio (`.mp4`, `.mov`, `.m4a`, `.mp3`, `.wav`) ou arquivos de transcrição (`.docx`, `.doc`, `.pdf`, `.txt`, `.srt`, `.vtt`).
