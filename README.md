@@ -16,7 +16,10 @@ Para cada sistema, você pode escolher entre **Instalar no computador** ou rodar
 | **Windows** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | Extraia o arquivo (clique direito → **Extrair** ou `tar -xf Transcrita-Windows.tar.xz`).<br>**Instalar:** abra **`Instalar_Transcrita.bat`**.<br>**Portátil:** abra direto **`Transcrita.exe`**. |
 | **Linux** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | Extraia com `tar -xf Transcrita-Linux.tar.xz`.<br>**Instalar:** execute **`./Linux/instalar-transcrita.sh`**.<br>**Portátil:** execute direto **`./Linux/transcrita-desktop`**. |
 
-> **Dica (macOS):** na primeira abertura em outro Mac, se aparecer aviso de desenvolvedor não identificado, clique com o botão direito em `Transcrita.app` → **Abrir**.
+> **Importante (macOS):** como o app não passa pela loja paga da Apple (*Notarization*), ao baixar da internet o macOS mostra o aviso *"A Apple não pôde verificar se o item Transcrita está livre de algum malware"*. Para liberar na primeira vez:
+> 1. Clique em **OK** no aviso.
+> 2. Abra **Ajustes do Sistema → Privacidade e Segurança**, role até o final e clique em **"Abrir Mesmo Assim"** ao lado de *Transcrita*.
+> *(Ou rode no Terminal: `xattr -cr ~/Downloads/Transcrita.app`)*
 
 ---
 
