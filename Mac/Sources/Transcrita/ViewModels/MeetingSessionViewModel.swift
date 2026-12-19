@@ -53,6 +53,7 @@ final class MeetingSessionViewModel: ObservableObject {
     let settings: AppSettings
     let store: MeetingStore
     let audioService = AudioCaptureService()
+    let meetingDetector = MeetingDetectorService()
     private let transcriptionService = TranscriptionService()
     private let aiService = AIService()
     private let mediaImportService = MediaImportService()
@@ -90,6 +91,15 @@ final class MeetingSessionViewModel: ObservableObject {
         audioService.onStreamError = { [weak self] message in
             self?.errorMessage = message
         }
+
+        meetingDetector.start(
+            settings: settings,
+            isRecording: { [weak self] in self?.sessionState != .idle },
+            onStartRecording: { [weak self] _ in
+                guard let self else { return }
+                Task { await self.startNewMeeting() }
+            }
+        )
     }
 
     var selectedMeeting: Meeting? {
@@ -228,7 +238,12 @@ final class MeetingSessionViewModel: ObservableObject {
 
             try await audioService.start(
                 captureMic: settings.captureMicrophone,
-                captureSystem: settings.captureSystemAudio
+                captureSystem: settings.captureSystemAudio,
+                microphoneUID: settings.selectedMicrophoneUID,
+                systemTargetMode: settings.systemAudioTargetMode,
+                displayID: settings.selectedDisplayID,
+                appBundleID: settings.selectedAppBundleID,
+                windowID: settings.selectedWindowID
             )
         } catch {
             sessionState = .idle

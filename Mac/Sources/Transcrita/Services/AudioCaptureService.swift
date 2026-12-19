@@ -1,9 +1,26 @@
 import AppKit
 @preconcurrency import AVFoundation
+import CoreAudio
 import CoreGraphics
 import CoreMedia
 import Foundation
 @preconcurrency import ScreenCaptureKit
+
+struct AudioDeviceOption: Identifiable, Hashable, Sendable {
+    let id: String // uniqueID
+    let name: String
+}
+
+struct CaptureSourceOption: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
+}
+
+struct AvailableCaptureSources: Sendable {
+    let displays: [CaptureSourceOption]
+    let apps: [CaptureSourceOption]
+    let windows: [CaptureSourceOption]
+}
 
 struct AudioChunk: Sendable {
     let source: AudioSourceKind
@@ -421,7 +438,54 @@ final class AudioCaptureService: NSObject, ObservableObject {
         }
     }
 
-    func start(captureMic: Bool, captureSystem: Bool) async throws {
+    static func availableMicrophones() -> [AudioDeviceOption] {
+        let session = AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.microphone, .external],
+            mediaType: .audio,
+            position: .unspecified
+        )
+        return session.devices.map { AudioDeviceOption(id: $0.uniqueID, name: $0.localizedName) }
+    }
+
+    static func availableCaptureSources() async -> AvailableCaptureSources {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
+            let displays = content.displays.enumerated().map { idx, d in
+                CaptureSourceOption(id: String(d.displayID), name: "Tela \(idx + 1) (\(d.width)×\(d.height))")
+            }
+            let selfBundle = Bundle.main.bundleIdentifier
+            var seenBundles = Set<String>()
+            let apps = content.applications
+                .filter { !$0.applicationName.isEmpty && $0.bundleIdentifier != selfBundle && seenBundles.insert($0.bundleIdentifier).inserted }
+                .sorted { $0.applicationName.localizedCaseInsensitiveCompare($1.applicationName) == .orderedAscending }
+                .map { CaptureSourceOption(id: $0.bundleIdentifier, name: $0.applicationName) }
+
+            let windows = content.windows
+                .filter { w in
+                    guard let title = w.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty else { return false }
+                    guard w.owningApplication?.bundleIdentifier != selfBundle else { return false }
+                    return w.windowLayer == 0
+                }
+                .map { w in
+                    let appName = w.owningApplication?.applicationName ?? "Janela"
+                    let title = (w.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    return CaptureSourceOption(id: String(w.windowID), name: "\(appName) — \(String(title.prefix(52)))")
+                }
+            return AvailableCaptureSources(displays: displays, apps: apps, windows: windows)
+        } catch {
+            return AvailableCaptureSources(displays: [], apps: [], windows: [])
+        }
+    }
+
+    func start(
+        captureMic: Bool,
+        captureSystem: Bool,
+        microphoneUID: String = "",
+        systemTargetMode: SystemAudioTargetMode = .all,
+        displayID: String = "",
+        appBundleID: String = "",
+        windowID: String = ""
+    ) async throws {
         clock.start()
         micPipeline = nil
         systemPipeline = nil
@@ -445,7 +509,7 @@ final class AudioCaptureService: NSObject, ObservableObject {
                 onChunk: chunkHandler
             )
             micPipeline = pipeline
-            try startMicrophoneCapture(pipeline: pipeline)
+            try startMicrophoneCapture(pipeline: pipeline, microphoneUID: microphoneUID)
         }
 
         if captureSystem {
@@ -459,7 +523,13 @@ final class AudioCaptureService: NSObject, ObservableObject {
             )
             systemPipeline = pipeline
             do {
-                try await startSystemAudioCapture(pipeline: pipeline)
+                try await startSystemAudioCapture(
+                    pipeline: pipeline,
+                    targetMode: systemTargetMode,
+                    displayID: displayID,
+                    appBundleID: appBundleID,
+                    windowID: windowID
+                )
             } catch {
                 // Roll back the microphone so we don't leave a half-started session
                 audioEngine?.inputNode.removeTap(onBus: 0)
@@ -522,11 +592,46 @@ final class AudioCaptureService: NSObject, ObservableObject {
         }
     }
 
-    private func startMicrophoneCapture(pipeline: AudioPipeline) throws {
+    private func audioDeviceID(forUID uid: String) -> AudioDeviceID? {
+        guard !uid.isEmpty else { return nil }
+        var cfUID: CFString = uid as CFString
+        var deviceID: AudioDeviceID = kAudioObjectUnknown
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = withUnsafePointer(to: &cfUID) { uidPtr in
+            AudioObjectGetPropertyData(
+                AudioObjectID(kAudioObjectSystemObject),
+                &address,
+                UInt32(MemoryLayout<CFString>.size),
+                uidPtr,
+                &size,
+                &deviceID
+            )
+        }
+        return (status == noErr && deviceID != kAudioObjectUnknown) ? deviceID : nil
+    }
+
+    private func startMicrophoneCapture(pipeline: AudioPipeline, microphoneUID: String) throws {
         // NOTE: Voice-processing I/O is intentionally NOT enabled. It makes macOS "duck"
         // (lower the volume of) all other audio, which made remote voices quiet and unrecognizable.
         let engine = AVAudioEngine()
         let inputNode = engine.inputNode
+
+        if var deviceID = audioDeviceID(forUID: microphoneUID), let audioUnit = inputNode.audioUnit {
+            AudioUnitSetProperty(
+                audioUnit,
+                kAudioOutputUnitProperty_CurrentDevice,
+                kAudioUnitScope_Global,
+                0,
+                &deviceID,
+                UInt32(MemoryLayout<AudioDeviceID>.size)
+            )
+        }
+
         let inputFormat = inputNode.outputFormat(forBus: 0)
 
         guard inputFormat.sampleRate > 0, let resampler = MicResampler(inputSampleRate: inputFormat.sampleRate) else {
@@ -555,7 +660,13 @@ final class AudioCaptureService: NSObject, ObservableObject {
 
     // MARK: System audio
 
-    private func startSystemAudioCapture(pipeline: AudioPipeline) async throws {
+    private func startSystemAudioCapture(
+        pipeline: AudioPipeline,
+        targetMode: SystemAudioTargetMode,
+        displayID: String,
+        appBundleID: String,
+        windowID: String
+    ) async throws {
         if !CGPreflightScreenCaptureAccess() {
             _ = CGRequestScreenCaptureAccess()
         }
@@ -567,11 +678,30 @@ final class AudioCaptureService: NSObject, ObservableObject {
             throw AudioCaptureError.screenRecordingPermissionDenied(error.localizedDescription)
         }
 
-        guard let display = content.displays.first else {
+        guard let fallbackDisplay = content.displays.first else {
             throw AudioCaptureError.noDisplayFound
         }
 
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let filter: SCContentFilter
+        switch targetMode {
+        case .all:
+            filter = SCContentFilter(display: fallbackDisplay, excludingWindows: [])
+        case .display:
+            let chosen = content.displays.first(where: { String($0.displayID) == displayID }) ?? fallbackDisplay
+            filter = SCContentFilter(display: chosen, excludingWindows: [])
+        case .application:
+            if let app = content.applications.first(where: { $0.bundleIdentifier == appBundleID }) {
+                filter = SCContentFilter(display: fallbackDisplay, including: [app], exceptingWindows: [])
+            } else {
+                filter = SCContentFilter(display: fallbackDisplay, excludingWindows: [])
+            }
+        case .window:
+            if let win = content.windows.first(where: { String($0.windowID) == windowID }) {
+                filter = SCContentFilter(desktopIndependentWindow: win)
+            } else {
+                filter = SCContentFilter(display: fallbackDisplay, excludingWindows: [])
+            }
+        }
         let config = SCStreamConfiguration()
         config.capturesAudio = true
         config.excludesCurrentProcessAudio = true

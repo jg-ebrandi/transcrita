@@ -1,6 +1,24 @@
 import Foundation
 import ServiceManagement
 
+enum SystemAudioTargetMode: String, CaseIterable, Identifiable {
+    case all = "all"
+    case display = "display"
+    case application = "application"
+    case window = "window"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .all: return "Todo o áudio do computador"
+        case .display: return "Tela / Monitor específico"
+        case .application: return "Aplicativo específico"
+        case .window: return "Janela específica"
+        }
+    }
+}
+
 enum AppAppearanceMode: String, CaseIterable, Identifiable {
     case system = "system"
     case light = "light"
@@ -115,6 +133,24 @@ final class AppSettings: ObservableObject {
     @Published var captureSystemAudio: Bool {
         didSet { UserDefaults.standard.set(captureSystemAudio, forKey: "captureSystemAudio") }
     }
+    @Published var selectedMicrophoneUID: String {
+        didSet { UserDefaults.standard.set(selectedMicrophoneUID, forKey: "selectedMicrophoneUID") }
+    }
+    @Published var systemAudioTargetMode: SystemAudioTargetMode {
+        didSet { UserDefaults.standard.set(systemAudioTargetMode.rawValue, forKey: "systemAudioTargetMode") }
+    }
+    @Published var selectedDisplayID: String {
+        didSet { UserDefaults.standard.set(selectedDisplayID, forKey: "selectedDisplayID") }
+    }
+    @Published var selectedAppBundleID: String {
+        didSet { UserDefaults.standard.set(selectedAppBundleID, forKey: "selectedAppBundleID") }
+    }
+    @Published var selectedWindowID: String {
+        didSet { UserDefaults.standard.set(selectedWindowID, forKey: "selectedWindowID") }
+    }
+    @Published var autoDetectMeetings: Bool {
+        didSet { UserDefaults.standard.set(autoDetectMeetings, forKey: "autoDetectMeetings") }
+    }
     @Published var appearanceMode: AppAppearanceMode {
         didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode") }
     }
@@ -210,6 +246,14 @@ final class AppSettings: ObservableObject {
         } else {
             self.captureSystemAudio = defaults.bool(forKey: "captureSystemAudio")
         }
+
+        self.selectedMicrophoneUID = defaults.string(forKey: "selectedMicrophoneUID") ?? ""
+        let savedTargetMode = defaults.string(forKey: "systemAudioTargetMode") ?? SystemAudioTargetMode.all.rawValue
+        self.systemAudioTargetMode = SystemAudioTargetMode(rawValue: savedTargetMode) ?? .all
+        self.selectedDisplayID = defaults.string(forKey: "selectedDisplayID") ?? ""
+        self.selectedAppBundleID = defaults.string(forKey: "selectedAppBundleID") ?? ""
+        self.selectedWindowID = defaults.string(forKey: "selectedWindowID") ?? ""
+        self.autoDetectMeetings = defaults.object(forKey: "autoDetectMeetings") == nil ? true : defaults.bool(forKey: "autoDetectMeetings")
 
         let savedAppearance = defaults.string(forKey: "appearanceMode") ?? AppAppearanceMode.system.rawValue
         self.appearanceMode = AppAppearanceMode(rawValue: savedAppearance) ?? .system

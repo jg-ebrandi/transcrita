@@ -162,6 +162,9 @@ private final class SettingsUIState: ObservableObject {
     @Published var refreshStatus: String = ""
     @Published var storageStatus: String = ""
     @Published var storageError: String = ""
+    @Published var microphones: [AudioDeviceOption] = []
+    @Published var captureSources = AvailableCaptureSources(displays: [], apps: [], windows: [])
+    @Published var isLoadingAudioSources: Bool = false
 }
 
 struct SettingsView: View {
@@ -468,9 +471,31 @@ struct SettingsView: View {
         }
     }
 
+    private func refreshAudioSources() {
+        ui.microphones = AudioCaptureService.availableMicrophones()
+        ui.isLoadingAudioSources = true
+        Task {
+            let sources = await AudioCaptureService.availableCaptureSources()
+            ui.captureSources = sources
+            ui.isLoadingAudioSources = false
+        }
+    }
+
     private var audioPane: some View {
         VStack(alignment: .leading, spacing: 18) {
-            sectionHeader("Captura de áudio")
+            HStack {
+                sectionHeader("Microfone")
+                Spacer()
+                Button {
+                    refreshAudioSources()
+                } label: {
+                    Label(ui.isLoadingAudioSources ? "Atualizando..." : "Atualizar fontes", systemImage: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(ui.isLoadingAudioSources)
+            }
 
             settingRow(
                 title: "Capturar Microfone ([Você])",
@@ -481,7 +506,24 @@ struct SettingsView: View {
                     .toggleStyle(.switch)
             }
 
+            if settings.captureMicrophone {
+                settingRow(
+                    title: "Microfone usado",
+                    subtitle: "Escolha qual microfone conectado ao computador será gravado."
+                ) {
+                    Picker("", selection: $settings.selectedMicrophoneUID) {
+                        Text("Padrão do computador").tag("")
+                        ForEach(ui.microphones) { mic in
+                            Text(mic.name).tag(mic.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 240)
+                }
+            }
+
             Divider()
+            sectionHeader("Áudio do computador")
 
             settingRow(
                 title: "Capturar Áudio do Sistema ([Sistema])",
@@ -490,6 +532,65 @@ struct SettingsView: View {
                 Toggle("", isOn: $settings.captureSystemAudio)
                     .labelsHidden()
                     .toggleStyle(.switch)
+            }
+
+            if settings.captureSystemAudio {
+                settingRow(
+                    title: "O que capturar do computador",
+                    subtitle: "Capture todo o áudio do computador ou escolha uma tela, aplicativo ou janela específica."
+                ) {
+                    Picker("", selection: $settings.systemAudioTargetMode) {
+                        ForEach(SystemAudioTargetMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 240)
+                }
+
+                if settings.systemAudioTargetMode == .display {
+                    settingRow(
+                        title: "Tela / Monitor",
+                        subtitle: "Selecione qual monitor terá o áudio capturado."
+                    ) {
+                        Picker("", selection: $settings.selectedDisplayID) {
+                            Text("Tela principal").tag("")
+                            ForEach(ui.captureSources.displays) { d in
+                                Text(d.name).tag(d.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 240)
+                    }
+                } else if settings.systemAudioTargetMode == .application {
+                    settingRow(
+                        title: "Aplicativo",
+                        subtitle: "Selecione o aplicativo aberto (ex.: Teams, Chrome, Zoom)."
+                    ) {
+                        Picker("", selection: $settings.selectedAppBundleID) {
+                            Text("Selecionar aplicativo...").tag("")
+                            ForEach(ui.captureSources.apps) { app in
+                                Text(app.name).tag(app.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 240)
+                    }
+                } else if settings.systemAudioTargetMode == .window {
+                    settingRow(
+                        title: "Janela específica",
+                        subtitle: "Selecione exatamente a janela da reunião ou chamada."
+                    ) {
+                        Picker("", selection: $settings.selectedWindowID) {
+                            Text("Selecionar janela...").tag("")
+                            ForEach(ui.captureSources.windows) { w in
+                                Text(w.name).tag(w.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(width: 240)
+                    }
+                }
             }
 
             Divider()
@@ -502,7 +603,20 @@ struct SettingsView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
             }
+
+            Divider()
+            sectionHeader("Detecção automática de reuniões")
+
+            settingRow(
+                title: "Avisar quando eu entrar em uma reunião",
+                subtitle: "Detecta chamadas no Teams, Google Meet, Zoom, Webex e navegadores e exibe um aviso de 10 segundos no topo da tela com botão para gravar."
+            ) {
+                Toggle("", isOn: $settings.autoDetectMeetings)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
         }
+        .onAppear { refreshAudioSources() }
     }
 
     private var transcriptionPane: some View {
