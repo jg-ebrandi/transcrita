@@ -6,15 +6,15 @@ Aplicativo desktop local para **transcrever reuniões e vídeos**, **identificar
 
 ---
 
-## Downloads — Escolha seu Sistema Operacional
+## Downloads — Clique para Baixar Direto
 
 Para cada sistema, você pode escolher entre **Instalar no computador** ou rodar direto como **Executável portátil**:
 
 | Sistema | Instalar no PC | Executável Portátil (sem instalar) | Como usar |
 | :--- | :--- | :--- | :--- |
-| **macOS** | [💿 Baixar Instalador (.dmg)](./Mac/Transcrita-Mac.dmg) | [⬇️ Baixar App (.zip)](./Mac/Transcrita-Mac.zip) | **Instalador:** abra o `.dmg` e arraste para **Applications**.<br>**Portátil:** descompacte e abra **`Transcrita.app`**. |
-| **Windows** (64-bit) | [⬇️ Baixar Pacote com Instalador (.zip)](./Windows/Transcrita-Windows.zip) | [⬇️ Baixar Executável (.zip)](./Windows/Transcrita-Windows.zip) | **Instalar:** descompacte e dê 2 cliques em **`Instalar_Transcrita.bat`** (cria atalho na Área de Trabalho e Menu Iniciar).<br>**Portátil:** abra direto **`Transcrita.exe`**. |
-| **Linux** (64-bit) | [⬇️ Baixar Pacote com Instalador (.zip)](./Linux/Transcrita-Linux.zip) | [⬇️ Baixar Executável (.zip)](./Linux/Transcrita-Linux.zip) | **Instalar:** extraia e execute **`./instalar-transcrita.sh`**.<br>**Portátil:** execute direto **`./transcrita-desktop`**. |
+| **macOS** | [💿 Baixar Instalador (.dmg)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Mac/Transcrita-Mac.dmg) | [⬇️ Baixar App (.zip)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Mac/Transcrita-Mac.zip) | **Instalador:** abra o `.dmg` e arraste para **Applications**.<br>**Portátil:** descompacte e abra **`Transcrita.app`**. |
+| **Windows** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Windows/Transcrita-Windows.tar.xz) | Extraia o arquivo (clique direito → **Extrair** ou `tar -xf Transcrita-Windows.tar.xz`).<br>**Instalar:** abra **`Instalar_Transcrita.bat`**.<br>**Portátil:** abra direto **`Transcrita.exe`**. |
+| **Linux** (64-bit) | [⬇️ Baixar Pacote (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | [⬇️ Baixar Executável (.tar.xz)](https://github.com/jg-ebrandi/transcrita/raw/release/v1.0.0/Linux/Transcrita-Linux.tar.xz) | Extraia com `tar -xf Transcrita-Linux.tar.xz`.<br>**Instalar:** execute **`./Linux/instalar-transcrita.sh`**.<br>**Portátil:** execute direto **`./Linux/transcrita-desktop`**. |
 
 > **Dica (macOS):** na primeira abertura em outro Mac, se aparecer aviso de desenvolvedor não identificado, clique com o botão direito em `Transcrita.app` → **Abrir**.
 
