@@ -1,6 +1,29 @@
 import Foundation
 import ServiceManagement
 
+enum WorkspaceUsageMode: String, CaseIterable, Identifiable {
+    case work = "work"
+    case study = "study"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .work: return "Trabalho"
+        case .study: return "Estudo"
+        }
+    }
+}
+
+enum StudyEducationLevel: String, CaseIterable, Identifiable {
+    case highSchool = "Ensino Médio"
+    case college = "Faculdade / Graduação"
+    case postgrad = "Pós-graduação / Mestrado"
+    case other = "Outros"
+
+    var id: String { rawValue }
+}
+
 enum SystemAudioTargetMode: String, CaseIterable, Identifiable {
     case all = "all"
     case display = "display"
@@ -151,6 +174,21 @@ final class AppSettings: ObservableObject {
     @Published var autoDetectMeetings: Bool {
         didSet { UserDefaults.standard.set(autoDetectMeetings, forKey: "autoDetectMeetings") }
     }
+    @Published var workspaceUsageMode: WorkspaceUsageMode {
+        didSet { UserDefaults.standard.set(workspaceUsageMode.rawValue, forKey: "workspaceUsageMode") }
+    }
+    @Published var workspaceProfession: String {
+        didSet { UserDefaults.standard.set(workspaceProfession, forKey: "workspaceProfession") }
+    }
+    @Published var workspaceStudyLevel: StudyEducationLevel {
+        didSet { UserDefaults.standard.set(workspaceStudyLevel.rawValue, forKey: "workspaceStudyLevel") }
+    }
+    @Published var workspaceStudyCourse: String {
+        didSet { UserDefaults.standard.set(workspaceStudyCourse, forKey: "workspaceStudyCourse") }
+    }
+    @Published var workspaceDetails: String {
+        didSet { UserDefaults.standard.set(workspaceDetails, forKey: "workspaceDetails") }
+    }
     @Published var appearanceMode: AppAppearanceMode {
         didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: "appearanceMode") }
     }
@@ -255,6 +293,14 @@ final class AppSettings: ObservableObject {
         self.selectedWindowID = defaults.string(forKey: "selectedWindowID") ?? ""
         self.autoDetectMeetings = defaults.object(forKey: "autoDetectMeetings") == nil ? true : defaults.bool(forKey: "autoDetectMeetings")
 
+        let savedWsMode = defaults.string(forKey: "workspaceUsageMode") ?? WorkspaceUsageMode.work.rawValue
+        self.workspaceUsageMode = WorkspaceUsageMode(rawValue: savedWsMode) ?? .work
+        self.workspaceProfession = defaults.string(forKey: "workspaceProfession") ?? ""
+        let savedStudyLvl = defaults.string(forKey: "workspaceStudyLevel") ?? StudyEducationLevel.college.rawValue
+        self.workspaceStudyLevel = StudyEducationLevel(rawValue: savedStudyLvl) ?? .college
+        self.workspaceStudyCourse = defaults.string(forKey: "workspaceStudyCourse") ?? ""
+        self.workspaceDetails = defaults.string(forKey: "workspaceDetails") ?? ""
+
         let savedAppearance = defaults.string(forKey: "appearanceMode") ?? AppAppearanceMode.system.rawValue
         self.appearanceMode = AppAppearanceMode(rawValue: savedAppearance) ?? .system
         self.dataStoragePath = defaults.string(forKey: "dataStoragePath") ?? ""
@@ -266,6 +312,27 @@ final class AppSettings: ObservableObject {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return appSupport.appendingPathComponent("Transcrita", isDirectory: true)
+    }
+
+    var workspaceProfileSummary: String {
+        var parts: [String] = []
+        switch workspaceUsageMode {
+        case .work:
+            let prof = workspaceProfession.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !prof.isEmpty {
+                parts.append("Uso do aplicativo: Trabalho — Profissão/atuação do usuário: \(prof)")
+            }
+        case .study:
+            let course = workspaceStudyCourse.trimmingCharacters(in: .whitespacesAndNewlines)
+            var line = "Uso do aplicativo: Estudo — Nível: \(workspaceStudyLevel.rawValue)"
+            if !course.isEmpty { line += " — Curso/área: \(course)" }
+            parts.append(line)
+        }
+        let extra = workspaceDetails.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !extra.isEmpty {
+            parts.append("Detalhes do perfil: \(extra)")
+        }
+        return parts.joined(separator: "\n")
     }
 
     var effectiveDataDirectory: URL {

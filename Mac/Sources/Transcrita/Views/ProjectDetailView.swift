@@ -288,6 +288,15 @@ struct ProjectDetailView: View {
 
     private var tagsAndNotesSection: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if !project.userIntent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                SectionCard(title: "Seu intuito / papel neste projeto", icon: "person.text.rectangle", tint: AppTheme.brandIndigo) {
+                    Text(project.userIntent)
+                        .font(.body)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
             TagChipsView(
                 tags: project.tags,
                 suggestions: viewModel.store.allTags,

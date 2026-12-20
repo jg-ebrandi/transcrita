@@ -153,6 +153,7 @@ final class AIService: @unchecked Sendable {
     func generateKeyQuestions(
         transcript: String,
         existingQuestions: [KeyQuestion],
+        personaContext: String = "",
         settings: AppSettings
     ) async throws -> [KeyQuestion] {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -165,15 +166,27 @@ final class AIService: @unchecked Sendable {
             .map { "- \($0.text)" }
             .joined(separator: "\n")
 
+        let personaBlock = personaContext.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : """
+
+            PERFIL DO USUÁRIO, INTUITO NO PROJETO E CONTEXTO DOS ARQUIVOS:
+            \(personaContext)
+
+            REGRA DE ADAPTAÇÃO:
+            - Adapte o olhar e o foco das perguntas à profissão ou área de estudo do usuário e ao seu intuito neste projeto (ex.: se for Engenheiro de Dados, foque em arquitetura, fontes, pipelines e regras; se for Psicólogo, foque em escuta clínica, hipóteses e acolhimento; se for Estudante, foque em dúvidas de compreensão e pontos-chave da matéria).
+            - PORÉM, a regra principal continua sendo o contexto real da conversa atual e os documentos/histórico do projeto — nunca invente ou force assuntos desconectados da conversa.
+            """
+
         let systemPrompt = """
         Você é um copiloto estratégico de reuniões em tempo real.
         A reunião pode ter de 2 a 10+ participantes, com interrupções, perguntas e trocas rápidas de turno.
-        [Você] é o microfone do usuário e [Sistema] reúne os demais participantes remotos.
+        [Você] é o microfone do usuário e [Sistema] reúne os demais participantes remotos.\(personaBlock)
         Analise a transcrição parcial da reunião e formule de 3 a 4 perguntas-chave curtas, diretas e de alto impacto que o usuário pode fazer AGORA na reunião para:
         - responder ou aprofundar perguntas/interrupções que ficaram em aberto,
-        - esclarecer ambiguidades de escopo ou requisitos,
-        - identificar responsáveis, prazos ou dependências não definidos,
-        - levantar riscos técnicos, de negócio ou bloqueios implícitos.
+        - esclarecer ambiguidades de escopo, contexto ou entendimento,
+        - identificar responsáveis, prazos, próximos passos ou dependências não definidos,
+        - levantar riscos, hipóteses relevantes ou pontos de atenção importantes para o perfil do usuário.
 
         Responda EXCLUSIVAMENTE em JSON válido no formato:
         {
@@ -215,6 +228,7 @@ final class AIService: @unchecked Sendable {
     func generateMeetingSummary(
         transcript: String,
         questions: [KeyQuestion],
+        personaContext: String = "",
         settings: AppSettings
     ) async throws -> MeetingSummary {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -230,6 +244,15 @@ final class AIService: @unchecked Sendable {
             .map { "- \($0.text)" }
             .joined(separator: "\n")
 
+        let personaBlock = personaContext.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? ""
+            : """
+
+            PERFIL DO USUÁRIO, INTUITO NO PROJETO E CONTEXTO DO PROJETO:
+            \(personaContext)
+            Leve em consideração a profissão ou área de estudo do usuário e o intuito dele no projeto ao redigir o resumo, observações, tarefas e backlog — sempre mantendo como regra absoluta o contexto real da conversa e os documentos do projeto.
+            """
+
         let detailInstruction = settings.economicMode
             ? "Seja conciso e objetivo (Modo Econômico)."
             : """
@@ -241,8 +264,8 @@ final class AIService: @unchecked Sendable {
             """
 
         let systemPrompt = """
-        Você é um assistente especialista em atas de reunião, gestão de produto, análise de negócios e engenharia de dados/software.
-        Analise a transcrição completa da reunião (onde [Você] é o microfone do usuário, [Participante N] ou nomes próprios são outros participantes — de 2 a 10+ pessoas, incluindo interrupções, perguntas e debates) e gere uma ata detalhada e completa em Português (pt-BR).
+        Você é um assistente especialista em atas de reunião, síntese profissional e acadêmica.
+        Analise a transcrição completa da reunião (onde [Você] é o microfone do usuário, [Participante N] ou nomes próprios são outros participantes — de 2 a 10+ pessoas, incluindo interrupções, perguntas e debates) e gere uma ata detalhada e completa em Português (pt-BR).\(personaBlock)
         Dê atenção especial a perguntas feitas durante a reunião, interrupções/divergências, regras técnicas e compromissos assumidos.
         O texto pode conter várias fontes (vídeo, transcrição importada, reunião), separadas por linhas "=== FONTE: ... ===". Nesse caso, consolide tudo em uma única síntese e cite a fonte quando relevante.
 
@@ -480,7 +503,13 @@ final class AIService: @unchecked Sendable {
         dateFormatter.locale = Locale(identifier: "pt_BR")
 
         var context = ""
+        if !settings.workspaceProfileSummary.isEmpty {
+            context += "PERFIL DO USUÁRIO (WORKSPACE):\n\(settings.workspaceProfileSummary)\n\n"
+        }
         context += "PROJETO: \(project.name)\n"
+        if !project.userIntent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            context += "INTUITO / PAPEL DO USUÁRIO NESTE PROJETO: \(project.userIntent)\n"
+        }
         if !project.client.isEmpty { context += "CLIENTE: \(project.client)\n" }
         if !project.consultancy.isEmpty { context += "CONSULTORIA: \(project.consultancy)\n" }
         context += "STATUS ATUAL: \(project.status.rawValue)\n"
@@ -817,9 +846,12 @@ final class AIService: @unchecked Sendable {
         let contextBudget = settings.economicMode ? 10_000 : 20_000
         let brevityRule = settings.economicMode ? "\n8. MODO ECONÔMICO: Seja extremamente conciso e direto, sem repetições." : ""
 
+        let wsProfile = settings.workspaceProfileSummary
+        let wsBlock = wsProfile.isEmpty ? "" : "\nPERFIL DO USUÁRIO (WORKSPACE):\n\(wsProfile)\nAdapte a profundidade e o enfoque da resposta ao perfil do usuário, mantendo sempre como prioridade absoluta o que está nos documentos e reuniões abaixo.\n"
+
         let systemPrompt = """
         Você é o assistente NotebookLM da pasta "\(scopeKind): \(scopeName)".
-        Responda em Português (pt-BR) de forma clara, objetiva e estruturada.
+        Responda em Português (pt-BR) de forma clara, objetiva e estruturada.\(wsBlock)
 
         REGRAS DE OURO:
         1. O QUE MANDA É O QUE ESTÁ NA PLATAFORMA (transcrições, resumos, anotações e documentos anexados abaixo).

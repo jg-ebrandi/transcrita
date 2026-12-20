@@ -312,11 +312,13 @@ final class MeetingSessionViewModel: ObservableObject {
                 await inferSpeakersWithAI(meetingID: meeting.id)
             }
             let refinedMeeting = currentMeeting(meeting.id) ?? meeting
+            let personaCtx = aiPersonaContext(for: refinedMeeting)
             statusBanner = "Gerando resumo, observações, backlog e tarefas..."
             do {
                 let summary = try await aiService.generateMeetingSummary(
                     transcript: refinedMeeting.fullTranscriptText,
                     questions: meeting.keyQuestions,
+                    personaContext: personaCtx,
                     settings: settings
                 )
                 mutate(meeting.id) { m in
@@ -329,6 +331,7 @@ final class MeetingSessionViewModel: ObservableObject {
                     if let qs = try? await aiService.generateKeyQuestions(
                         transcript: refinedMeeting.fullTranscriptText,
                         existingQuestions: [],
+                        personaContext: personaCtx,
                         settings: settings
                     ), !qs.isEmpty {
                         mutate(meeting.id) { $0.keyQuestions.insert(contentsOf: qs, at: 0) }
@@ -387,6 +390,7 @@ final class MeetingSessionViewModel: ObservableObject {
             let newQuestions = try await aiService.generateKeyQuestions(
                 transcript: transcript,
                 existingQuestions: meeting.keyQuestions,
+                personaContext: aiPersonaContext(for: meeting),
                 settings: settings
             )
             guard !newQuestions.isEmpty else { return }
@@ -406,10 +410,12 @@ final class MeetingSessionViewModel: ObservableObject {
             statusBanner = nil
         }
 
+        let personaCtx = aiPersonaContext(for: meeting)
         do {
             let summary = try await aiService.generateMeetingSummary(
                 transcript: meeting.fullTranscriptText,
                 questions: meeting.keyQuestions,
+                personaContext: personaCtx,
                 settings: settings
             )
             mutate(meeting.id) { m in
@@ -422,6 +428,7 @@ final class MeetingSessionViewModel: ObservableObject {
                 if let qs = try? await aiService.generateKeyQuestions(
                     transcript: meeting.fullTranscriptText,
                     existingQuestions: [],
+                    personaContext: personaCtx,
                     settings: settings
                 ), !qs.isEmpty {
                     mutate(meeting.id) { $0.keyQuestions.insert(contentsOf: qs, at: 0) }
@@ -445,6 +452,7 @@ final class MeetingSessionViewModel: ObservableObject {
             let newQuestions = try await aiService.generateKeyQuestions(
                 transcript: meeting.fullTranscriptText,
                 existingQuestions: meeting.keyQuestions,
+                personaContext: aiPersonaContext(for: meeting),
                 settings: settings
             )
             guard !newQuestions.isEmpty else { return }
@@ -614,10 +622,12 @@ final class MeetingSessionViewModel: ObservableObject {
                     summaryPromptInput = newMeeting.fullTranscriptText
                 }
 
+                let personaCtx = aiPersonaContext(for: newMeeting)
                 do {
                     let summary = try await aiService.generateMeetingSummary(
                         transcript: summaryPromptInput,
                         questions: [],
+                        personaContext: personaCtx,
                         settings: settings
                     )
                     newMeeting.summary = summary
@@ -628,6 +638,7 @@ final class MeetingSessionViewModel: ObservableObject {
                         if let qs = try? await aiService.generateKeyQuestions(
                             transcript: summaryPromptInput,
                             existingQuestions: [],
+                            personaContext: personaCtx,
                             settings: settings
                         ), !qs.isEmpty {
                             newMeeting.keyQuestions = qs
@@ -869,6 +880,42 @@ final class MeetingSessionViewModel: ObservableObject {
         return String(out.prefix(totalLimit))
     }
 
+    /// Constrói o contexto combinado do Workspace (profissão/estudo), intuito do projeto e resumo dos arquivos/reuniões do projeto.
+    func aiPersonaContext(for meeting: Meeting) -> String {
+        var parts: [String] = []
+        let ws = settings.workspaceProfileSummary
+        if !ws.isEmpty { parts.append(ws) }
+
+        if let pid = meeting.projectID, let proj = store.project(pid) {
+            parts.append("Projeto atual: \(proj.fullPath) (Status: \(proj.status.rawValue))")
+            let intent = proj.userIntent.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !intent.isEmpty {
+                parts.append("Intuito / papel do usuário neste projeto: \(intent)")
+            }
+            let pNotes = proj.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !pNotes.isEmpty {
+                parts.append("Anotações do projeto: \(String(pNotes.prefix(600)))")
+            }
+            let docs = store.documents.filter { $0.projectID == pid }
+            if !docs.isEmpty {
+                let docDigest = docs.prefix(5).map { d in
+                    "[\(d.fileName)]: \(String(d.extractedText.prefix(450)))"
+                }.joined(separator: "\n")
+                parts.append("Documentos anexados no projeto:\n\(docDigest)")
+            }
+            let prevMeetings = store.meetings(inProject: pid)
+                .filter { $0.id != meeting.id && $0.summary != nil }
+                .prefix(3)
+            if !prevMeetings.isEmpty {
+                let mDigest = prevMeetings.map { m in
+                    "[\(m.title)]: \(String((m.summary?.executiveSummary ?? "").prefix(350)))"
+                }.joined(separator: "\n")
+                parts.append("Histórico recente do projeto:\n\(mDigest)")
+            }
+        }
+        return String(parts.joined(separator: "\n\n").prefix(3500))
+    }
+
     // MARK: - Projects
 
     func createProject(
@@ -878,6 +925,7 @@ final class MeetingSessionViewModel: ObservableObject {
         area: String,
         status: ProjectStatus,
         tags: [String],
+        userIntent: String = "",
         notes: String
     ) -> Project {
         let project = Project(
@@ -887,6 +935,7 @@ final class MeetingSessionViewModel: ObservableObject {
             area: area.trimmingCharacters(in: .whitespacesAndNewlines),
             status: status,
             tags: tags,
+            userIntent: userIntent.trimmingCharacters(in: .whitespacesAndNewlines),
             notes: notes
         )
         store.saveProject(project)

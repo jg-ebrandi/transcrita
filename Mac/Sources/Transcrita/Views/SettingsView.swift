@@ -104,6 +104,7 @@ private enum AIModelCatalog {
 
 private enum SettingsSection: String, CaseIterable, Identifiable {
     case preferences = "Preferências"
+    case workspace = "Workspace"
     case audio = "Fontes de Áudio"
     case transcription = "Transcrição & Vozes"
     case questions = "Perguntas ao Vivo"
@@ -114,7 +115,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
 
     var group: String {
         switch self {
-        case .preferences: return "Sistema"
+        case .preferences, .workspace: return "Sistema"
         case .audio, .transcription, .questions: return "Reunião & Áudio"
         case .aiRouting, .aiProviders: return "Inteligência Artificial"
         }
@@ -123,6 +124,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .preferences: return "slider.horizontal.3"
+        case .workspace: return "briefcase"
         case .audio: return "mic"
         case .transcription: return "waveform"
         case .questions: return "questionmark.circle"
@@ -134,6 +136,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .preferences: return "Comportamento do aplicativo, inicialização com o Mac e idioma."
+        case .workspace: return "Defina sua profissão ou área de estudo para adaptar resumos e perguntas ao seu contexto."
         case .audio: return "Microfone, som do computador e proteção contra eco."
         case .transcription: return "Reconhecimento de voz, nomes dos participantes, revisão de texto e palavras personalizadas."
         case .questions: return "Intervalo automático para gerar perguntas-chave durante a reunião."
@@ -145,6 +148,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     var searchKeywords: String {
         switch self {
         case .preferences: return "preferências iniciar ligar mac login idioma sistema tema claro escuro"
+        case .workspace: return "workspace trabalho profissão estudo faculdade ensino médio curso perfil papel intuito"
         case .audio: return "audio microfone sistema eco fone som"
         case .transcription: return "transcrição voz falantes glossário palavras acento revisão"
         case .questions: return "perguntas ao vivo intervalo automático"
@@ -305,6 +309,8 @@ struct SettingsView: View {
                         switch ui.selectedSection {
                         case .preferences:
                             preferencesPane
+                        case .workspace:
+                            workspacePane
                         case .audio:
                             audioPane
                         case .transcription:
@@ -468,6 +474,90 @@ struct SettingsView: View {
                         .foregroundStyle(AppTheme.recordRed)
                 }
             }
+        }
+    }
+
+    private var workspacePane: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            sectionHeader("Perfil de uso")
+
+            settingRow(
+                title: "Como você usa o Transcrita",
+                subtitle: "A IA adapta as perguntas ao vivo e os resumos ao seu perfil, sempre respeitando o contexto da conversa e os arquivos do projeto."
+            ) {
+                Picker("", selection: $settings.workspaceUsageMode) {
+                    ForEach(WorkspaceUsageMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 210)
+            }
+
+            Divider()
+
+            if settings.workspaceUsageMode == .work {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Qual trabalho / profissão você faz?")
+                        .font(.subheadline.weight(.medium))
+                    Text("Ex.: Engenheiro de Dados, Psicólogo, Gerente de Projetos, Advogado, Médico, Consultor Comercial...")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField("Digite sua profissão ou área de atuação", text: $settings.workspaceProfession)
+                        .textFieldStyle(.roundedBorder)
+                }
+            } else {
+                settingRow(
+                    title: "Nível de ensino",
+                    subtitle: "Escolha o nível atual dos seus estudos."
+                ) {
+                    Picker("", selection: $settings.workspaceStudyLevel) {
+                        ForEach(StudyEducationLevel.allCases) { lvl in
+                            Text(lvl.rawValue).tag(lvl)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 230)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Qual curso ou área você estuda?")
+                        .font(.subheadline.weight(.medium))
+                    Text("Ex.: Engenharia de Software, Psicologia, Medicina, Direito, Preparatório ENEM...")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField("Digite seu curso ou matéria principal", text: $settings.workspaceStudyCourse)
+                        .textFieldStyle(.roundedBorder)
+                }
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Detalhes adicionais do seu perfil (opcional)")
+                    .font(.subheadline.weight(.medium))
+                Text("Ex.: foco em arquitetura de dados, atendimento clínico, revisão para provas, reuniões executivas...")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextEditor(text: $settings.workspaceDetails)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .frame(minHeight: 72)
+                    .background(AppTheme.canvasBg, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "info.circle")
+                    .foregroundStyle(AppTheme.brandIndigo)
+                Text("Você também pode definir um intuito específico em cada projeto (clicando em Novo ou Editar Projeto) para personalizar ainda mais as perguntas e os resumos daquela pasta.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(12)
+            .background(AppTheme.brandIndigo.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 

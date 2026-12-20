@@ -8,6 +8,7 @@ private final class ProjectEditorUIState: ObservableObject {
     @Published var name: String = ""
     @Published var status: ProjectStatus = .development
     @Published var tagsText: String = ""
+    @Published var userIntent: String = ""
     @Published var notes: String = ""
     @Published var confirmingDelete: Bool = false
 }
@@ -159,7 +160,18 @@ struct ProjectEditorSheet: View {
                         }
                     }
 
-                    // Card 3: Anotações
+                    // Card 3: Intuito do Usuário no Projeto
+                    SectionCard(title: "Seu intuito / papel neste projeto", icon: "person.text.rectangle", tint: AppTheme.brandIndigo) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Informe qual é o seu papel ou objetivo aqui para a IA adaptar perguntas ao vivo e resumos.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            TextField("Ex: Atuar como Engenheiro de Dados nos pipelines / Acompanhar paciente / Estudar para prova final", text: $ui.userIntent)
+                                .textFieldStyle(.roundedBorder)
+                        }
+                    }
+
+                    // Card 4: Anotações
                     SectionCard(title: "Anotações do Projeto", icon: "note.text", tint: AppTheme.softTeal) {
                         TextEditor(text: $ui.notes)
                             .font(.body)
@@ -223,6 +235,7 @@ struct ProjectEditorSheet: View {
                 ui.name = p.name
                 ui.status = p.status
                 ui.tagsText = p.tags.joined(separator: ", ")
+                ui.userIntent = p.userIntent
                 ui.notes = p.notes
             } else {
                 switch viewModel.sidebarSelection {
@@ -328,6 +341,7 @@ struct ProjectEditorSheet: View {
             existing.name = ui.name.trimmingCharacters(in: .whitespacesAndNewlines)
             existing.status = ui.status
             existing.tags = tags
+            existing.userIntent = ui.userIntent.trimmingCharacters(in: .whitespacesAndNewlines)
             existing.notes = ui.notes
             viewModel.updateProject(existing)
         } else {
@@ -338,6 +352,7 @@ struct ProjectEditorSheet: View {
                 area: ui.area,
                 status: ui.status,
                 tags: tags,
+                userIntent: ui.userIntent,
                 notes: ui.notes
             )
         }

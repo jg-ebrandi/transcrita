@@ -176,6 +176,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
     var projectID: UUID?
     var scopeKey: String?          // direct umbrella folder (e.g. "area:Consultoria|Cliente|Área")
     var tags: [String]
+    var userIntent: String
     var notes: String
     var kind: MeetingKind
     var sourceName: String          // original file name for imports
@@ -195,6 +196,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         projectID: UUID? = nil,
         scopeKey: String? = nil,
         tags: [String] = [],
+        userIntent: String = "",
         notes: String = "",
         kind: MeetingKind = .live,
         sourceName: String = "",
@@ -213,6 +215,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         self.projectID = projectID
         self.scopeKey = scopeKey
         self.tags = tags
+        self.userIntent = userIntent
         self.notes = notes
         self.kind = kind
         self.sourceName = sourceName
@@ -235,6 +238,7 @@ struct Meeting: Identifiable, Codable, Sendable, Equatable {
         projectID = try c.decodeIfPresent(UUID.self, forKey: .projectID)
         scopeKey = try c.decodeIfPresent(String.self, forKey: .scopeKey)
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+        userIntent = try c.decodeIfPresent(String.self, forKey: .userIntent) ?? ""
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         kind = try c.decodeIfPresent(MeetingKind.self, forKey: .kind) ?? .live
         sourceName = try c.decodeIfPresent(String.self, forKey: .sourceName) ?? ""
@@ -410,6 +414,7 @@ struct Project: Identifiable, Codable, Sendable, Equatable {
     var area: String
     var status: ProjectStatus
     var tags: [String]
+    var userIntent: String
     var notes: String
     var summary: ProjectSummary?
     let createdAt: Date
@@ -423,6 +428,7 @@ struct Project: Identifiable, Codable, Sendable, Equatable {
         area: String = "",
         status: ProjectStatus = .development,
         tags: [String] = [],
+        userIntent: String = "",
         notes: String = "",
         summary: ProjectSummary? = nil,
         createdAt: Date = Date(),
@@ -435,6 +441,7 @@ struct Project: Identifiable, Codable, Sendable, Equatable {
         self.area = area
         self.status = status
         self.tags = tags
+        self.userIntent = userIntent
         self.notes = notes
         self.summary = summary
         self.createdAt = createdAt
@@ -450,6 +457,7 @@ struct Project: Identifiable, Codable, Sendable, Equatable {
         area = try c.decodeIfPresent(String.self, forKey: .area) ?? ""
         status = try c.decodeIfPresent(ProjectStatus.self, forKey: .status) ?? .development
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+        userIntent = try c.decodeIfPresent(String.self, forKey: .userIntent) ?? ""
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
         summary = try c.decodeIfPresent(ProjectSummary.self, forKey: .summary)
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
